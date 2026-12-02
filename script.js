@@ -8,6 +8,19 @@ const participantNumberInput = document.querySelector('#participant-number');
 let guest = {};
 country.addEventListener('change', () => { callingCode.value = country.value; });
 
+async function readRegistrationResponse(response) {
+  const body = await response.text();
+  try {
+    return JSON.parse(body);
+  } catch {
+    const path = new URL(response.url, window.location.href).pathname;
+    if (response.status === 404 || /^\s*Not Found\b/i.test(body)) {
+      throw new Error(`Registration API not found at ${path}. Open the site through XAMPP at http://localhost/web/hv/ and make sure Apache is running.`);
+    }
+    throw new Error(`Registration API returned a non-JSON response (${response.status}). Make sure Apache and PHP are running in XAMPP.`);
+  }
+}
+
 const observer = new IntersectionObserver(entries => entries.forEach(entry => {
   if (entry.isIntersecting) { entry.target.classList.add('visible'); observer.unobserve(entry.target); }
 }), {threshold: .12});
@@ -23,38 +36,55 @@ nav.querySelectorAll('a').forEach(link => link.addEventListener('click', () => {
   nav.classList.remove('open'); menuToggle.setAttribute('aria-expanded', 'false');
 }));
 
+const speakerDialog = document.querySelector('#speaker-dialog');
+const speakerBioContent = document.querySelector('#speaker-bio-content');
+const speakerBios = {
+  'speaker-olatayo': `<div class="bio-profile-layout"><img class="bio-photo" src="images/speaker-1.jpeg" alt="Olatayo Shamsudeen Ishola"><div class="bio-copy"><p class="eyebrow">GUEST SPEAKER · REBUILD</p><h2 id="speaker-dialog-title">Olatayo Shamsudeen Ishola</h2><p class="bio-lede">A clinical research and public health professional, philanthropist, and entrepreneur committed to helping people rebuild.</p><section><h3>Education &amp; research</h3><p>Olatayo is a humble Muslim and a graduate of Science Laboratory Technology (SLT) from LAUTECH, Ogbomosho. He went on to earn an M.Sc. in Microbiology from the University of Lagos and an M.Sc. in Public Health from the University of Hertfordshire, Hatfield, UK.</p><p>He has worked in clinical research for eight years. He is a Senior Clinical Research Associate and Regulatory Officer at MCT-CRO in Tunisia, and a Senior Clinical Research Associate for TotalTrials in the United States.</p></section><section><h3>Philanthropy &amp; ventures</h3><p>Olatayo is the founder of MAY Philanthropic Foundation, which supports people living with sickle cell disease through medication, social welfare, and healthcare support that can improve quality of life.</p><p>He is also the founder of the Call a Doctor medical app, a CLITN-PHARMACADEMY company; CEO of STARLINGS HOSPITALITY, bringing shopping ideas into travel; and CEO of Bulwark Autos, a Bulwark Global Designs company that imports pristine vehicles for clients.</p></section><section><h3>Beyond work</h3><p>A regular blood donor, Olatayo enjoys travelling, reading, meeting new people, exploring, and breaking new ground. He is a goal-getter, husband, and father of two.</p></section></div></div>`,
+  'speaker-two': `<div class="placeholder-bio"><div class="placeholder-art placeholder-two" aria-hidden="true"><span class="placeholder-orbit"></span><span class="placeholder-initial">02</span><span class="placeholder-plus">+</span></div><div><p class="eyebrow">SPEAKER 02</p><h2 id="speaker-dialog-title">Speaker announcement coming soon</h2><p>We’re preparing to introduce another voice joining Healing voices 2.0 - 2026. Check back soon for their name, story, and session topic.</p></div></div>`,
+  'speaker-three': `<div class="placeholder-bio"><div class="placeholder-art placeholder-three" aria-hidden="true"><span class="placeholder-orbit"></span><span class="placeholder-initial">03</span><span class="placeholder-plus">+</span></div><div><p class="eyebrow">SPEAKER 03</p><h2 id="speaker-dialog-title">Speaker announcement coming soon</h2><p>We’re preparing to introduce another voice joining Healing voices 2.0 - 2026. Check back soon for their name, story, and session topic.</p></div></div>`
+};
+
+document.querySelectorAll('.speaker-card').forEach(card => card.addEventListener('click', () => {
+  speakerBioContent.innerHTML = speakerBios[card.dataset.bio];
+  speakerDialog.showModal();
+}));
+document.querySelector('.dialog-cancel').addEventListener('click', () => speakerDialog.close());
+document.querySelector('.dialog-x').addEventListener('click', () => speakerDialog.close());
+speakerDialog.addEventListener('click', event => {
+  if (event.target === speakerDialog) speakerDialog.close();
+});
+
+
 form.addEventListener('submit', async event => {
   event.preventDefault();
   if (!form.reportValidity()) return;
   const button = form.querySelector('button[type="submit"]');
   button.disabled = true; button.querySelector('span').textContent = 'Sending your RSVP…';
   const data = new FormData(form);
-  if (!participantNumberInput.value) participantNumberInput.value = createParticipantNumber();
-  data.set('Participant number', participantNumberInput.value);
-  data.set('Phone', `${country.value} ${document.querySelector('#phone').value.trim()}`);
   try {
-    const response = await fetch(form.action, {method: 'POST', body: JSON.stringify(Object.fromEntries(data)), headers: {'Content-Type': 'application/json', Accept: 'application/json'}});
-    const result = await response.json();
-    if (!response.ok || result.success === 'false' || result.success === false) throw new Error('RSVP could not be submitted');
-    guest = {name: data.get('Full name'), email: data.get('Email'), phone: data.get('Phone'), number: participantNumberInput.value};
+    const response = await fetch(form.action, {method:'POST', headers:{'Content-Type':'application/json', Accept:'application/json'}, body:JSON.stringify({
+      name:data.get('Full name'), email:data.get('Email'),
+      phone:`${country.value} ${document.querySelector('#phone').value.trim()}`,
+      consent:data.get('consent'), _honey:data.get('_honey')
+    })});
+    const result = await readRegistrationResponse(response);
+    if (!response.ok || !result.success || !result.attendee?.number) throw new Error(result.error || 'Registration could not be saved.');
+    participantNumberInput.value = result.attendee.number;
+    guest = {name:result.attendee.name, email:data.get('Email'), phone:`${country.value} ${document.querySelector('#phone').value.trim()}`, number:result.attendee.number};
     guestFirst.textContent = guest.name.trim().split(/\s+/)[0];
     guestNumber.textContent = guest.number;
     document.querySelector('#invite-number').textContent = guest.number;
     document.querySelector('#invite-guest').textContent = guest.name;
+    const note = document.querySelector('#notification-note');
+    if (note) note.hidden = Boolean(result.notificationSent);
     form.hidden = true; success.hidden = false;
     success.scrollIntoView({behavior:'smooth', block:'center'});
   } catch (error) {
     button.disabled = false; button.querySelector('span').textContent = 'Reserve my seat';
-    alert('We could not send your RSVP just now. Please check your connection and try again.');
+    alert(error.message || 'We could not send your RSVP just now. Please check your connection and try again.');
   }
 });
 
-function createParticipantNumber() {
-  const bytes = new Uint32Array(1);
-  crypto.getRandomValues(bytes);
-  const number = 100000 + (bytes[0] % 900000);
-  return `HV26-${number}`;
-}
 
 document.querySelector('#download-invite').addEventListener('click', () => {
   if (!window.jspdf?.jsPDF) { alert('The invitation PDF tool could not load. Please refresh and try again.'); return; }
