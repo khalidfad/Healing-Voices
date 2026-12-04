@@ -15,9 +15,9 @@
 .speaker-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
 .speaker-card{padding:0;border:1px solid #e8dfe9;background:#fff;color:var(--ink);text-align:left;display:flex;flex-direction:column;cursor:pointer;overflow:hidden;min-width:0;transition:transform .28s ease,box-shadow .28s ease,border-color .28s ease}
 .speaker-card:hover,.speaker-card:focus-visible{transform:translateY(-5px);border-color:#cdb7d1;box-shadow:0 18px 38px #39283c18;outline:none}
-.speaker-photo-wrap{display:block;position:relative;aspect-ratio:1.18;overflow:hidden;background:#e9dceb}
-.speaker-photo{display:block;width:100%;height:100%;object-fit:cover;object-position:center top;transform:scale(2.4);transform-origin:center 42%;transition:transform .5s ease}
-.speaker-card:hover .speaker-photo{transform:scale(2.5)}
+.speaker-photo-wrap{display:block;position:relative;aspect-ratio:1.18;overflow:hidden;background:#fff}
+.speaker-photo{display:block;width:100%;height:100%;object-fit:cover;object-position:center;transform:scale(1);transform-origin:center;transition:transform .5s ease}
+.speaker-card:hover .speaker-photo{transform:scale(1.025)}
 .speaker-open{position:absolute;right:14px;bottom:14px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#fbf8f2;color:#503f58;font-size:18px;box-shadow:0 4px 16px #281b2d2a}
 .speaker-card-copy{padding:21px 21px 19px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:138px}
 .speaker-role{font:700 9px var(--sans);letter-spacing:.16em;color:#a279a6}
