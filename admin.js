@@ -13,19 +13,6 @@ function authHeaders() {
   return { Authorization: `Basic ${btoa(`admin:${adminPassword}`)}` };
 }
 
-async function readApiResponse(response) {
-  const body = await response.text();
-  try {
-    return JSON.parse(body);
-  } catch {
-    const path = new URL(response.url, window.location.href).pathname;
-    if (response.status === 404 || /^\s*Not Found\b/i.test(body)) {
-      throw new Error(`The local API was not found at ${path}. Open this page through XAMPP at http://localhost/web/hv/admin.html and make sure Apache is running.`);
-    }
-    throw new Error(`The local API returned a non-JSON response (${response.status}) at ${path}. Make sure Apache and PHP are running in XAMPP.`);
-  }
-}
-
 loginForm.addEventListener('submit', async event => {
   event.preventDefault();
   const button = loginForm.querySelector('button');
@@ -47,8 +34,8 @@ loginForm.addEventListener('submit', async event => {
 });
 
 async function loadAttendees() {
-  const response = await fetch('local-api/attendees.php', {headers: authHeaders(), cache: 'no-store'});
-  const result = await readApiResponse(response);
+  const response = await fetch('/api/attendees', {headers: authHeaders(), cache: 'no-store'});
+  const result = await response.json();
   if (!response.ok) throw new Error(result.error || 'Could not load attendee list.');
   attendees = result.attendees || [];
   renderAttendees();
@@ -184,8 +171,8 @@ document.querySelector('#clear-list').addEventListener('click', async event => {
   const button = event.currentTarget;
   button.disabled = true;
   try {
-    const response = await fetch('local-api/attendees.php', {method:'DELETE', headers:authHeaders()});
-    const result = await readApiResponse(response);
+    const response = await fetch('/api/attendees', {method:'DELETE', headers:authHeaders()});
+    const result = await response.json();
     if (!response.ok || !result.success) throw new Error(result.error || 'Could not clear the list.');
     attendees = [];
     renderAttendees();

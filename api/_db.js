@@ -1,0 +1,54 @@
+const { neon } = require('@neondatabase/serverless');
+
+function getSql() {
+  const connectionString = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  if (!connectionString) {
+    const error = new Error('Database is not configured. Connect Neon or add DATABASE_URL in Vercel.');
+    error.statusCode = 503;
+    throw error;
+  }
+  return neon(connectionString);
+}
+
+async function ensureSchema(sql) {
+  await sql`
+    CREATE TABLE IF NOT EXISTS healing_voices_attendees (
+      id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+      full_name TEXT NOT NULL,
+      email TEXT NOT NULL,
+      phone TEXT NOT NULL,
+      consent_given BOOLEAN NOT NULL DEFAULT TRUE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
+}
+
+function participantNumber(id) {
+  return String(id).padStart(2, '0');
+}
+
+function adminAuthorized(req) {
+  const configured = process.env.ADMIN_PASSWORD;
+  if (!configured) return false;
+  const header = req.headers.authorization || '';
+  if (!header.startsWith('Basic ')) return false;
+  let credentials;
+  try {
+    credentials = Buffer.from(header.slice(6), 'base64').toString('utf8');
+  } catch (_) {
+    return false;
+  }
+  const separator = credentials.indexOf(':');
+  if (separator < 0 || credentials.slice(0, separator) !== 'admin') return false;
+  const supplied = Buffer.from(credentials.slice(separator + 1));
+  const expected = Buffer.from(configured);
+  return supplied.length === expected.length && require('node:crypto').timingSafeEqual(supplied, expected);
+}
+
+function json(res, status, body) {
+  res.status(status).setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  res.end(JSON.stringify(body));
+}
+
+module.exports = { getSql, ensureSchema, participantNumber, adminAuthorized, json };

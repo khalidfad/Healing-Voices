@@ -15,9 +15,9 @@ async function readRegistrationResponse(response) {
   } catch {
     const path = new URL(response.url, window.location.href).pathname;
     if (response.status === 404 || /^\s*Not Found\b/i.test(body)) {
-      throw new Error(`Registration API not found at ${path}. Open the site through XAMPP at http://localhost/web/hv/ and make sure Apache is running.`);
+      throw new Error(`Registration API not found at ${path}. Confirm the Vercel deployment includes the api/ functions.`);
     }
-    throw new Error(`Registration API returned a non-JSON response (${response.status}). Make sure Apache and PHP are running in XAMPP.`);
+    throw new Error(`Registration API returned a non-JSON response (${response.status}) at ${path}.`);
   }
 }
 
@@ -54,7 +54,6 @@ speakerDialog.addEventListener('click', event => {
   if (event.target === speakerDialog) speakerDialog.close();
 });
 
-
 form.addEventListener('submit', async event => {
   event.preventDefault();
   if (!form.reportValidity()) return;
@@ -75,8 +74,7 @@ form.addEventListener('submit', async event => {
     guestNumber.textContent = guest.number;
     document.querySelector('#invite-number').textContent = guest.number;
     document.querySelector('#invite-guest').textContent = guest.name;
-    const note = document.querySelector('#notification-note');
-    if (note) note.hidden = Boolean(result.notificationSent);
+    document.querySelector('#notification-note').hidden = Boolean(result.notificationSent);
     form.hidden = true; success.hidden = false;
     success.scrollIntoView({behavior:'smooth', block:'center'});
   } catch (error) {
@@ -84,7 +82,6 @@ form.addEventListener('submit', async event => {
     alert(error.message || 'We could not send your RSVP just now. Please check your connection and try again.');
   }
 });
-
 
 document.querySelector('#download-invite').addEventListener('click', () => {
   if (!window.jspdf?.jsPDF) { alert('The invitation PDF tool could not load. Please refresh and try again.'); return; }
@@ -115,8 +112,8 @@ document.querySelector('#download-invite').addEventListener('click', () => {
   doc.setDrawColor(220,205,222); doc.setLineWidth(.4); doc.roundedRect(157,11,40,12,2,2,'S');
   doc.setTextColor(118,84,124); doc.setFont('helvetica','bold'); doc.setFontSize(5.5); doc.text('PARTICIPANT NO.',160,16);
   doc.setFontSize(6.5); doc.text(guest.number,160,20);
-  doc.setTextColor(58,45,62); doc.setFont('times','normal'); doc.setFontSize(29); doc.text('Healing',x,49);
-  doc.setTextColor(151,108,158); doc.setFont('times','italic'); doc.setFontSize(29); doc.text('Voices',x,62);
+  doc.setTextColor(58,45,62); doc.setFont('times','normal'); doc.setFontSize(28); doc.text('Healing',x,49);
+  doc.setTextColor(151,108,158); doc.setFont('times','italic'); doc.setFontSize(24); doc.text('voices 2.0',x,62);
   doc.setDrawColor(199,151,205); doc.setLineWidth(.7); doc.line(x,69,right,69);
   doc.setFillColor(199,151,205); doc.circle((x+right)/2,69,1.5,'F');
   doc.setTextColor(149,132,153); doc.setFont('helvetica','bold'); doc.setFontSize(5.7); doc.setCharSpace(1.2); doc.text('WITH JOY, WE WELCOME',x,79); doc.setCharSpace(0);
@@ -128,7 +125,7 @@ document.querySelector('#download-invite').addEventListener('click', () => {
   doc.text('to an evening of stories, connection and the courage to begin again.',x,messageY);
   doc.setDrawColor(226,216,226); doc.line(x,130,right,130);
   doc.setTextColor(153,135,155); doc.setFont('helvetica','bold'); doc.setFontSize(5.5); doc.setCharSpace(1.2); doc.text('COME AS YOU ARE',x,137); doc.setCharSpace(0);
-  doc.setFont('helvetica','normal'); doc.text('HV | 2026',right,137,{align:'right'});
+  doc.setFont('helvetica','normal'); doc.text('HV | 2.0 | 2026',right,137,{align:'right'});
   doc.save(`Healing-Voices-${guest.number}.pdf`);
 });
 document.querySelector('#register-another').addEventListener('click', () => { success.hidden=true; form.hidden=false; form.reset(); country.value='+234'; callingCode.value='+234'; participantNumberInput.value=''; form.querySelector('button[type="submit"]').disabled=false; form.querySelector('button[type="submit"] span').textContent='Reserve my seat'; form.scrollIntoView({behavior:'smooth',block:'center'}); });

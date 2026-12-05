@@ -1,0 +1,9 @@
+{
+  "name": "healing-voices-2026",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Healing voices 2.0 - 2026 registration and attendee management",
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.2"
+  }
+}
