@@ -122,7 +122,7 @@ document.querySelector('#download-invite').addEventListener('click', () => {
   while (doc.getTextWidth(guest.name) > 108 && nameSize > 10) { nameSize -= .5; doc.setFontSize(nameSize); }
   const nameLines = doc.splitTextToSize(guest.name,108);
   doc.text(nameLines,x,82);
-  const messageLines = doc.splitTextToSize('to an evening of stories, connection and the courage to begin again.',108);
+  const messageLines = doc.splitTextToSize('to an afternoon of stories, connection and the courage to begin again.',108);
   const messageY = nameLines.length > 1 ? 91 : 87;
   doc.setTextColor(116,105,119); doc.setFont('helvetica','normal'); doc.setFontSize(7.2);
   doc.text(messageLines,x,messageY);
@@ -131,6 +131,7 @@ document.querySelector('#download-invite').addEventListener('click', () => {
   doc.setFillColor(245,239,247); doc.roundedRect(x,detailsTop,right-x,37,1.5,1.5,'F');
   doc.setFillColor(178,143,187); doc.rect(x,detailsTop,1.2,37,'F');
   const eventDetails = [
+    ['START TIME','1:00 PM'],
     ['THEME','Enchanted Garden'],
     ['COLORS','Purple or lilac with a touch of white'],
     ['VENUE','Yda event center'],
@@ -138,7 +139,7 @@ document.querySelector('#download-invite').addEventListener('click', () => {
     ['RSVP','+234 808 815 5552 · Falana Morenikeji']
   ];
   eventDetails.forEach(([label,value], index) => {
-    const rowY = detailsTop + 5.7 + index * 6.1;
+    const rowY = detailsTop + 5.2 + index * 5.2;
     doc.setTextColor(137,116,140); doc.setFont('helvetica','bold'); doc.setFontSize(4.8); doc.setCharSpace(.35); doc.text(label,x+4,rowY); doc.setCharSpace(0);
     doc.setTextColor(70,57,75); doc.setFont('helvetica','normal'); doc.setFontSize(index > 2 ? 5.1 : 5.5);
     doc.text(value,x+26,rowY,{maxWidth:right-x-30});
