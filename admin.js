@@ -47,10 +47,10 @@ function renderAttendees() {
   document.querySelector('#attendee-label').textContent = attendees.length === 1 ? 'attendee' : 'attendees';
   emptyState.hidden = attendees.length > 0;
   document.querySelectorAll('[data-export]').forEach(button => { button.disabled = attendees.length === 0; });
-  attendees.forEach((person, index) => {
+  for (const person of attendees) {
     const row = document.createElement('tr');
     const date = new Date(person.registeredAt);
-    const values = [String(index + 1).padStart(2, '0'), person.name, person.email, person.phone, Number.isNaN(date.getTime()) ? '' : date.toLocaleString('en-NG', {dateStyle:'medium', timeStyle:'short'})];
+    const values = [person.number, person.name, person.email, person.phone, Number.isNaN(date.getTime()) ? '' : date.toLocaleString('en-NG', {dateStyle:'medium', timeStyle:'short'})];
     for (const value of values) {
       const cell = document.createElement('td');
       cell.textContent = value;
@@ -66,7 +66,7 @@ function renderAttendees() {
     actionCell.append(deleteButton);
     row.append(actionCell);
     attendeeRows.append(row);
-  });
+  }
 }
 
 attendeeRows.addEventListener('click', async event => {
@@ -90,8 +90,8 @@ attendeeRows.addEventListener('click', async event => {
 });
 
 function exportRows() {
-  return attendees.map((person, index) => [
-    String(index + 1).padStart(2, '0'), person.name, person.email, person.phone,
+  return attendees.map(person => [
+    person.number, person.name, person.email, person.phone,
     new Date(person.registeredAt).toLocaleString('en-NG', {dateStyle:'medium', timeStyle:'short'})
   ]);
 }
@@ -142,8 +142,8 @@ function exportPdf() {
 
 function exportExcel() {
   if (!window.XLSX) throw new Error('Excel export library did not load. Refresh and try again.');
-  const rows = attendees.map((person, index) => ({
-    'Participant no.': String(index + 1).padStart(2, '0'),
+  const rows = attendees.map(person => ({
+    'Participant no.': person.number,
     'Full name': person.name,
     Email: person.email,
     Phone: person.phone,
