@@ -131,7 +131,7 @@ document.querySelector('#download-invite').addEventListener('click', () => {
   doc.setFillColor(245,239,247); doc.roundedRect(x,detailsTop,right-x,37,1.5,1.5,'F');
   doc.setFillColor(178,143,187); doc.rect(x,detailsTop,1.2,37,'F');
   const eventDetails = [
-    ['START TIME','1:00 PM'],
+    ['DATE & TIME','Saturday, December 19, 2026 · 1:00 PM'],
     ['THEME','Enchanted Garden'],
     ['COLORS','Purple or lilac with a touch of white'],
     ['VENUE','Yda event center'],
@@ -141,7 +141,7 @@ document.querySelector('#download-invite').addEventListener('click', () => {
   eventDetails.forEach(([label,value], index) => {
     const rowY = detailsTop + 5.2 + index * 5.2;
     doc.setTextColor(137,116,140); doc.setFont('helvetica','bold'); doc.setFontSize(4.8); doc.setCharSpace(.35); doc.text(label,x+4,rowY); doc.setCharSpace(0);
-    doc.setTextColor(70,57,75); doc.setFont('helvetica','normal'); doc.setFontSize(index > 2 ? 5.1 : 5.5);
+    doc.setTextColor(70,57,75); doc.setFont('helvetica','normal'); doc.setFontSize(index === 0 || index > 2 ? 5.1 : 5.5);
     doc.text(value,x+26,rowY,{maxWidth:right-x-30});
     if (index < eventDetails.length-1) { doc.setDrawColor(226,216,230); doc.setLineWidth(.2); doc.line(x+4,rowY+1.8,right-4,rowY+1.8); }
   });
