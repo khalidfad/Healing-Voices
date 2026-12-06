@@ -56,9 +56,38 @@ function renderAttendees() {
       cell.textContent = value;
       row.append(cell);
     }
+    const actionCell = document.createElement('td');
+    const deleteButton = document.createElement('button');
+    deleteButton.type = 'button';
+    deleteButton.className = 'attendee-delete';
+    deleteButton.dataset.deleteId = person.id;
+    deleteButton.textContent = 'Delete';
+    deleteButton.setAttribute('aria-label', `Delete registration for ${person.name}`);
+    actionCell.append(deleteButton);
+    row.append(actionCell);
     attendeeRows.append(row);
   }
 }
+
+attendeeRows.addEventListener('click', async event => {
+  const button = event.target.closest('[data-delete-id]');
+  if (!button || !attendeeRows.contains(button)) return;
+  const person = attendees.find(item => String(item.id) === button.dataset.deleteId);
+  if (!person) return;
+  if (!window.confirm(`Delete ${person.name}'s registration? This action cannot be undone.`)) return;
+  button.disabled = true;
+  try {
+    const response = await fetch(`/api/attendees?id=${encodeURIComponent(person.id)}`, {method:'DELETE', headers:authHeaders()});
+    const result = await response.json();
+    if (!response.ok || !result.success) throw new Error(result.error || 'Could not delete this attendee.');
+    attendees = attendees.filter(item => String(item.id) !== String(person.id));
+    renderAttendees();
+    setFeedback(`${person.name}'s registration was deleted.`);
+  } catch (error) {
+    button.disabled = false;
+    setFeedback(error.message || 'Could not delete this attendee.', true);
+  }
+});
 
 function exportRows() {
   return attendees.map(person => [

@@ -20,11 +20,27 @@ module.exports = async function register(req, res) {
   try {
     const sql = getSql();
     await ensureSchema(sql);
+    // Serialize attempts for the same normalized email so simultaneous requests cannot race.
     const [attendee] = await sql`
-      INSERT INTO healing_voices_attendees (full_name, email, phone, consent_given)
-      VALUES (${name}, ${email}, ${phone}, TRUE)
-      RETURNING id::text AS id, full_name, email, phone, created_at
+      WITH email_lock AS MATERIALIZED (
+        SELECT pg_advisory_xact_lock(hashtextextended(${email}, 0))
+      ),
+      new_attendee AS (
+        INSERT INTO healing_voices_attendees (full_name, email, phone, consent_given)
+        SELECT ${name}, ${email}, ${phone}, TRUE
+        FROM email_lock
+        WHERE NOT EXISTS (
+          SELECT 1
+          FROM healing_voices_attendees
+          WHERE LOWER(email) = ${email}
+        )
+        RETURNING id::text AS id, full_name, email, phone, created_at
+      )
+      SELECT * FROM new_attendee
     `;
+    if (!attendee) {
+      return json(res, 409, { error: 'This email is already registered. Please use a different email address or contact the organisers if you need help.' });
+    }
     const number = participantNumber(attendee.id);
 
     // Keep the existing email notification behavior, but do not undo a saved RSVP

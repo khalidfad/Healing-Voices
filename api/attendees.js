@@ -12,6 +12,20 @@ module.exports = async function attendees(req, res) {
     const sql = getSql();
     await ensureSchema(sql);
     if (req.method === 'DELETE') {
+      const requestUrl = new URL(req.url, 'https://healing-voices.invalid');
+      const attendeeId = requestUrl.searchParams.get('id');
+      if (attendeeId !== null) {
+        if (!/^\d+$/.test(attendeeId) || BigInt(attendeeId) < 1n) {
+          return json(res, 400, { error: 'A valid attendee ID is required.' });
+        }
+        const deleted = await sql`
+          DELETE FROM healing_voices_attendees
+          WHERE id = ${attendeeId}
+          RETURNING id::text AS id
+        `;
+        if (!deleted.length) return json(res, 404, { error: 'This attendee was not found. Refresh the list and try again.' });
+        return json(res, 200, { success: true, id: deleted[0].id });
+      }
       await sql`TRUNCATE TABLE healing_voices_attendees RESTART IDENTITY`;
       return json(res, 200, { success: true, count: 0 });
     }
@@ -22,6 +36,7 @@ module.exports = async function attendees(req, res) {
       ORDER BY id ASC
     `;
     const records = rows.map(row => ({
+      id: row.id,
       number: participantNumber(row.id),
       name: row.full_name,
       email: row.email,
