@@ -20,28 +20,40 @@ module.exports = async function register(req, res) {
   try {
     const sql = getSql();
     await ensureSchema(sql);
-    // Serialize attempts for the same normalized email so simultaneous requests cannot race.
+    // Serialize registrations so duplicate emails and participant number allocation cannot race.
     const [attendee] = await sql`
-      WITH email_lock AS MATERIALIZED (
-        SELECT pg_advisory_xact_lock(hashtextextended(${email}, 0))
+      WITH registration_lock AS MATERIALIZED (
+        SELECT pg_advisory_xact_lock(72194026)
+      ),
+      next_number AS MATERIALIZED (
+        SELECT MIN(candidate)::bigint AS participant_number
+        FROM registration_lock,
+          generate_series(
+            1,
+            COALESCE((SELECT MAX(participant_number) + 1 FROM healing_voices_attendees), 1)
+          ) AS candidates(candidate)
+        WHERE NOT EXISTS (
+          SELECT 1 FROM healing_voices_attendees existing
+          WHERE existing.participant_number = candidate
+        )
       ),
       new_attendee AS (
-        INSERT INTO healing_voices_attendees (full_name, email, phone, consent_given)
-        SELECT ${name}, ${email}, ${phone}, TRUE
-        FROM email_lock
+        INSERT INTO healing_voices_attendees (participant_number, full_name, email, phone, consent_given)
+        SELECT next_number.participant_number, ${name}, ${email}, ${phone}, TRUE
+        FROM next_number
         WHERE NOT EXISTS (
           SELECT 1
           FROM healing_voices_attendees
           WHERE LOWER(email) = ${email}
         )
-        RETURNING id::text AS id, full_name, email, phone, created_at
+        RETURNING id::text AS id, participant_number::text AS participant_number, full_name, email, phone, created_at
       )
       SELECT * FROM new_attendee
     `;
     if (!attendee) {
       return json(res, 409, { error: 'This email is already registered. Please use a different email address or contact the organisers if you need help.' });
     }
-    const number = participantNumber(attendee.id);
+    const number = participantNumber(attendee.participant_number);
 
     // Keep the existing email notification behavior, but do not undo a saved RSVP
     // if the notification provider is temporarily unavailable.

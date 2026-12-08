@@ -31,13 +31,13 @@ module.exports = async function attendees(req, res) {
     }
 
     const rows = await sql`
-      SELECT id::text AS id, full_name, email, phone, consent_given, created_at
+      SELECT id::text AS id, participant_number::text AS participant_number, full_name, email, phone, consent_given, created_at
       FROM healing_voices_attendees
       ORDER BY id ASC
     `;
     const records = rows.map(row => ({
       id: row.id,
-      number: participantNumber(row.id),
+      number: participantNumber(row.participant_number),
       name: row.full_name,
       email: row.email,
       phone: row.phone,

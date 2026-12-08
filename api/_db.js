@@ -14,6 +14,7 @@ async function ensureSchema(sql) {
   await sql`
     CREATE TABLE IF NOT EXISTS healing_voices_attendees (
       id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+      participant_number BIGINT,
       full_name TEXT NOT NULL,
       email TEXT NOT NULL,
       phone TEXT NOT NULL,
@@ -21,6 +22,10 @@ async function ensureSchema(sql) {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `;
+  // Preserve existing attendee numbers, then make the permanent number unique.
+  await sql`ALTER TABLE healing_voices_attendees ADD COLUMN IF NOT EXISTS participant_number BIGINT`;
+  await sql`UPDATE healing_voices_attendees SET participant_number = id WHERE participant_number IS NULL`;
+  await sql`CREATE UNIQUE INDEX IF NOT EXISTS healing_voices_attendees_participant_number_idx ON healing_voices_attendees (participant_number)`;
 }
 
 function participantNumber(id) {

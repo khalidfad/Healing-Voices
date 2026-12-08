@@ -5,13 +5,22 @@ require_admin($config);
 try {
     $pdo = database($config);
     if ($_SERVER['REQUEST_METHOD'] === 'DELETE') {
+        if (array_key_exists('id', $_GET)) {
+            $attendeeId = filter_var($_GET['id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if ($attendeeId === false) respond(400, ['error' => 'A valid attendee ID is required.']);
+            $delete = $pdo->prepare('DELETE FROM attendees WHERE id = :id');
+            $delete->execute(['id' => $attendeeId]);
+            if ($delete->rowCount() === 0) respond(404, ['error' => 'This attendee was not found. Refresh the list and try again.']);
+            respond(200, ['success' => true, 'id' => $attendeeId]);
+        }
         $pdo->exec('TRUNCATE TABLE attendees');
         respond(200, ['success' => true, 'count' => 0]);
     }
-    $rows = $pdo->query('SELECT id, full_name, email, phone, consent_given, registered_at FROM attendees ORDER BY id ASC')->fetchAll();
+    $rows = $pdo->query('SELECT id, participant_number, full_name, email, phone, consent_given, registered_at FROM attendees ORDER BY participant_number ASC')->fetchAll();
     $attendees = array_map(static function (array $row): array {
         return [
-            'number' => participant_number((int)$row['id']),
+            'id' => (string)$row['id'],
+            'number' => participant_number((int)$row['participant_number']),
             'name' => $row['full_name'],
             'email' => $row['email'],
             'phone' => $row['phone'],

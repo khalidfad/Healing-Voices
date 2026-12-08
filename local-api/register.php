@@ -12,9 +12,25 @@ if (mb_strlen($name) < 2 || mb_strlen($name) > 100 || !filter_var($email, FILTER
 }
 try {
     $pdo = database($config);
-    $statement = $pdo->prepare('INSERT INTO attendees (full_name, email, phone, consent_given) VALUES (:name, :email, :phone, 1)');
-    $statement->execute(['name' => $name, 'email' => $email, 'phone' => $phone]);
-    $number = participant_number((int)$pdo->lastInsertId());
+    $lock = $pdo->query("SELECT GET_LOCK('healing_voices_participant_number', 10)")->fetchColumn();
+    if ((int)$lock !== 1) respond(503, ['error' => 'Registration is busy. Please try again.']);
+    try {
+        $duplicate = $pdo->prepare('SELECT 1 FROM attendees WHERE LOWER(email) = :email LIMIT 1');
+        $duplicate->execute(['email' => $email]);
+        if ($duplicate->fetchColumn()) respond(409, ['error' => 'This email is already registered. Please use a different email address or contact the organisers if you need help.']);
+
+        $expected = 1;
+        foreach ($pdo->query('SELECT participant_number FROM attendees ORDER BY participant_number ASC') as $row) {
+            $current = (int)$row['participant_number'];
+            if ($current > $expected) break;
+            if ($current === $expected) $expected++;
+        }
+        $statement = $pdo->prepare('INSERT INTO attendees (participant_number, full_name, email, phone, consent_given) VALUES (:number, :name, :email, :phone, 1)');
+        $statement->execute(['number' => $expected, 'name' => $name, 'email' => $email, 'phone' => $phone]);
+        $number = participant_number($expected);
+    } finally {
+        $pdo->query("SELECT RELEASE_LOCK('healing_voices_participant_number')");
+    }
     $notificationSent = send_registration_email(['name' => $name, 'email' => $email, 'phone' => $phone, 'number' => $number]);
     respond(201, ['success' => true, 'notificationSent' => $notificationSent, 'attendee' => ['number' => $number, 'name' => $name]]);
 } catch (Throwable $error) {

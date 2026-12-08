@@ -36,6 +36,7 @@ function database(array $config): PDO
         );
         $pdo->exec("CREATE TABLE IF NOT EXISTS attendees (
             id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            participant_number INT UNSIGNED NULL,
             full_name VARCHAR(100) NOT NULL,
             email VARCHAR(254) NOT NULL,
             phone VARCHAR(40) NOT NULL,
@@ -43,6 +44,15 @@ function database(array $config): PDO
             registered_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY (id)
         ) ENGINE=InnoDB AUTO_INCREMENT=1");
+        $numberColumn = $pdo->query("SHOW COLUMNS FROM attendees LIKE 'participant_number'")->fetch();
+        if (!$numberColumn) {
+            $pdo->exec('ALTER TABLE attendees ADD COLUMN participant_number INT UNSIGNED NULL AFTER id');
+        }
+        $pdo->exec('UPDATE attendees SET participant_number = id WHERE participant_number IS NULL');
+        $numberIndex = $pdo->query("SHOW INDEX FROM attendees WHERE Key_name = 'participant_number_unique'")->fetch();
+        if (!$numberIndex) {
+            $pdo->exec('ALTER TABLE attendees ADD UNIQUE KEY participant_number_unique (participant_number)');
+        }
         return $pdo;
     } catch (Throwable $error) {
         respond(503, ['error' => 'Local database unavailable. Start MySQL in XAMPP.']);
