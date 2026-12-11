@@ -26,6 +26,8 @@ async function ensureSchema(sql) {
   await sql`ALTER TABLE healing_voices_attendees ADD COLUMN IF NOT EXISTS participant_number BIGINT`;
   await sql`UPDATE healing_voices_attendees SET participant_number = id WHERE participant_number IS NULL`;
   await sql`CREATE UNIQUE INDEX IF NOT EXISTS healing_voices_attendees_participant_number_idx ON healing_voices_attendees (participant_number)`;
+  await sql`CREATE TABLE IF NOT EXISTS healing_voices_settings (setting_key TEXT PRIMARY KEY, setting_value TEXT NOT NULL)`;
+  await sql`INSERT INTO healing_voices_settings (setting_key, setting_value) VALUES ('registration_open', 'true') ON CONFLICT (setting_key) DO NOTHING`;
 }
 
 function participantNumber(id) {

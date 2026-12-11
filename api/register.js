@@ -20,6 +20,10 @@ module.exports = async function register(req, res) {
   try {
     const sql = getSql();
     await ensureSchema(sql);
+    const [registrationSetting] = await sql`SELECT setting_value FROM healing_voices_settings WHERE setting_key = 'registration_open'`;
+    if (registrationSetting?.setting_value !== 'true') {
+      return json(res, 403, { error: 'Registration is limited for now and we can’t accept registrations at the moment. Please check back soon.', registrationOpen: false });
+    }
     // Serialize registrations so duplicate emails and participant number allocation cannot race.
     const [attendee] = await sql`
       WITH registration_lock AS MATERIALIZED (

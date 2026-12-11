@@ -6,6 +6,28 @@ const guestFirst = document.querySelector('#guest-first');
 const guestNumber = document.querySelector('#guest-number');
 const participantNumberInput = document.querySelector('#participant-number');
 let guest = {};
+const registrationPaused = document.querySelector('#registration-paused');
+const localApi = ['localhost', '127.0.0.1'].includes(location.hostname);
+const apiUrl = path => localApi ? new URL(`local-api/${path}.php`, location.href).toString() : `/api/${path}`;
+
+async function refreshRegistrationStatus() {
+  try {
+    const response = await fetch(apiUrl('registration-status'), {cache:'no-store'});
+    const status = await response.json();
+    if (response.ok && status.open === false) setRegistrationOpen(false);
+  } catch (_) { /* The registration endpoint still enforces its saved status. */ }
+}
+
+function setRegistrationOpen(open) {
+  registrationPaused.hidden = open;
+  form.hidden = !open;
+  document.querySelectorAll('a[href="#register"]').forEach(link => {
+    if (!open) link.setAttribute('aria-label', 'Registration is paused. Please check back soon.');
+    else link.removeAttribute('aria-label');
+  });
+}
+
+refreshRegistrationStatus();
 country.addEventListener('change', () => { callingCode.value = country.value; });
 
 async function readRegistrationResponse(response) {
@@ -61,13 +83,16 @@ form.addEventListener('submit', async event => {
   button.disabled = true; button.querySelector('span').textContent = 'Sending your RSVP…';
   const data = new FormData(form);
   try {
-    const response = await fetch(form.action, {method:'POST', headers:{'Content-Type':'application/json', Accept:'application/json'}, body:JSON.stringify({
+    const response = await fetch(localApi ? apiUrl('register') : form.action, {method:'POST', headers:{'Content-Type':'application/json', Accept:'application/json'}, body:JSON.stringify({
       name:data.get('Full name'), email:data.get('Email'),
       phone:`${country.value} ${document.querySelector('#phone').value.trim()}`,
       consent:data.get('consent'), _honey:data.get('_honey')
     })});
     const result = await readRegistrationResponse(response);
-    if (!response.ok || !result.success || !result.attendee?.number) throw new Error(result.error || 'Registration could not be saved.');
+    if (!response.ok || !result.success || !result.attendee?.number) {
+      if (response.status === 403 && result.registrationOpen === false) setRegistrationOpen(false);
+      throw new Error(result.error || 'Registration could not be saved.');
+    }
     participantNumberInput.value = result.attendee.number;
     guest = {name:result.attendee.name, email:data.get('Email'), phone:`${country.value} ${document.querySelector('#phone').value.trim()}`, number:result.attendee.number};
     guestFirst.textContent = guest.name.trim().split(/\s+/)[0];
@@ -79,7 +104,11 @@ form.addEventListener('submit', async event => {
     success.scrollIntoView({behavior:'smooth', block:'center'});
   } catch (error) {
     button.disabled = false; button.querySelector('span').textContent = 'Reserve my seat';
-    alert(error.message || 'We could not send your RSVP just now. Please check your connection and try again.');
+    if (error.message.includes('Registration is limited')) {
+      setRegistrationOpen(false);
+    } else {
+      alert(error.message || 'We could not send your RSVP just now. Please check your connection and try again.');
+    }
   }
 });
 
@@ -150,4 +179,4 @@ document.querySelector('#download-invite').addEventListener('click', () => {
   doc.setFont('helvetica','normal'); doc.text('HV | 2.0 | 2026',right,145,{align:'right'});
   doc.save(`Healing-Voices-${guest.number}.pdf`);
 });
-document.querySelector('#register-another').addEventListener('click', () => { success.hidden=true; form.hidden=false; form.reset(); country.value='+234'; callingCode.value='+234'; participantNumberInput.value=''; form.querySelector('button[type="submit"]').disabled=false; form.querySelector('button[type="submit"] span').textContent='Reserve my seat'; form.scrollIntoView({behavior:'smooth',block:'center'}); });
+document.querySelector('#register-another').addEventListener('click', () => { success.hidden=true; form.hidden=false; registrationPaused.hidden=true; form.reset(); country.value='+234'; callingCode.value='+234'; participantNumberInput.value=''; form.querySelector('button[type="submit"]').disabled=false; form.querySelector('button[type="submit"] span').textContent='Reserve my seat'; form.scrollIntoView({behavior:'smooth',block:'center'}); });

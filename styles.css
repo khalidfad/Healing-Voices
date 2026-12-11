@@ -85,3 +85,5 @@
 @media(max-width:620px){.menu-toggle{display:grid;min-width:44px;min-height:44px}.nav-cta .ui-icon{width:16px;height:16px}.button .ui-icon{width:19px;height:19px}.phone-code-control{width:128px;flex-basis:128px}.phone-code-control select{font-size:10px;padding-left:34px}.speaker-open-icon{width:17px;height:17px}}
 
 .invite-detail-date dd{font-size:6.2px;line-height:1.2}@media(max-width:620px){.invite-detail-date dd{font-size:5.6px}.invitation-card{aspect-ratio:.94}}
+
+.registration-paused{padding:22px 20px;background:#f1e9f3;border-left:3px solid #a47ba9;color:#4e3b55;font:500 14px/1.7 var(--sans)}

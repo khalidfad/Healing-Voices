@@ -49,6 +49,8 @@ function database(array $config): PDO
             $pdo->exec('ALTER TABLE attendees ADD COLUMN participant_number INT UNSIGNED NULL AFTER id');
         }
         $pdo->exec('UPDATE attendees SET participant_number = id WHERE participant_number IS NULL');
+        $pdo->exec("CREATE TABLE IF NOT EXISTS settings (setting_key VARCHAR(64) PRIMARY KEY, setting_value VARCHAR(16) NOT NULL) ENGINE=InnoDB");
+        $pdo->exec("INSERT INTO settings (setting_key, setting_value) VALUES ('registration_open', 'true') ON DUPLICATE KEY UPDATE setting_key = VALUES(setting_key)");
         $numberIndex = $pdo->query("SHOW INDEX FROM attendees WHERE Key_name = 'participant_number_unique'")->fetch();
         if (!$numberIndex) {
             $pdo->exec('ALTER TABLE attendees ADD UNIQUE KEY participant_number_unique (participant_number)');

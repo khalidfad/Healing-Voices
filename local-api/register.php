@@ -12,6 +12,8 @@ if (mb_strlen($name) < 2 || mb_strlen($name) > 100 || !filter_var($email, FILTER
 }
 try {
     $pdo = database($config);
+    $registrationOpen = $pdo->query("SELECT setting_value FROM settings WHERE setting_key = 'registration_open'")->fetchColumn();
+    if ($registrationOpen !== 'true') respond(403, ['error' => 'Registration is limited for now and we can’t accept registrations at the moment. Please check back soon.', 'registrationOpen' => false]);
     $lock = $pdo->query("SELECT GET_LOCK('healing_voices_participant_number', 10)")->fetchColumn();
     if ((int)$lock !== 1) respond(503, ['error' => 'Registration is busy. Please try again.']);
     try {

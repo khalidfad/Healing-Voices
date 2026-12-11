@@ -8,6 +8,9 @@ const attendeeRows = document.querySelector('#attendee-rows');
 const emptyState = document.querySelector('#empty-state');
 let adminPassword = '';
 let attendees = [];
+let registrationOpen = true;
+const localApi = ['localhost', '127.0.0.1'].includes(location.hostname);
+const apiUrl = (path, query = '') => localApi ? new URL(`local-api/${path}.php${query}`, location.href).toString() : `/api/${path}${query}`;
 
 function authHeaders() {
   return { Authorization: `Basic ${btoa(`admin:${adminPassword}`)}` };
@@ -20,7 +23,7 @@ loginForm.addEventListener('submit', async event => {
   loginFeedback.textContent = 'Checking access…';
   adminPassword = passwordInput.value;
   try {
-    await loadAttendees();
+    await Promise.all([loadAttendees(), loadRegistrationStatus()]);
     loginPanel.hidden = true;
     dashboard.hidden = false;
     dashboardFeedback.textContent = '';
@@ -34,12 +37,54 @@ loginForm.addEventListener('submit', async event => {
 });
 
 async function loadAttendees() {
-  const response = await fetch('/api/attendees', {headers: authHeaders(), cache: 'no-store'});
+  const response = await fetch(apiUrl('attendees'), {headers: authHeaders(), cache: 'no-store'});
   const result = await response.json();
   if (!response.ok) throw new Error(result.error || 'Could not load attendee list.');
   attendees = result.attendees || [];
   renderAttendees();
 }
+
+
+async function loadRegistrationStatus() {
+  const response = await fetch(apiUrl('registration-status'), {headers:authHeaders(), cache:'no-store'});
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || 'Could not load registration status.');
+  registrationOpen = result.open === true;
+  renderRegistrationStatus();
+}
+
+function renderRegistrationStatus() {
+  const panel = document.querySelector('.registration-control');
+  panel.classList.toggle('is-paused', !registrationOpen);
+  document.querySelector('#registration-state').textContent = registrationOpen ? 'open' : 'paused';
+  document.querySelector('#registration-description').textContent = registrationOpen
+    ? 'Anyone with the event link can register.'
+    : 'The public form is closed. Visitors will be asked to check back soon.';
+  const button = document.querySelector('#registration-toggle');
+  button.textContent = registrationOpen ? 'Pause registration' : 'Resume registration';
+  button.classList.toggle('danger', registrationOpen);
+  button.classList.toggle('primary', !registrationOpen);
+}
+
+document.querySelector('#registration-toggle').addEventListener('click', async event => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  try {
+    const response = await fetch(apiUrl('registration-status'), {
+      method:'POST', headers:{...authHeaders(), 'Content-Type':'application/json'},
+      body:JSON.stringify({open:!registrationOpen})
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Could not update registration status.');
+    registrationOpen = result.open === true;
+    renderRegistrationStatus();
+    setFeedback(registrationOpen ? 'Registration is open again.' : 'Registration is paused. New signups are blocked.');
+  } catch (error) {
+    setFeedback(error.message || 'Could not update registration status.', true);
+  } finally {
+    button.disabled = false;
+  }
+});
 
 function renderAttendees() {
   attendeeRows.replaceChildren();
@@ -77,7 +122,7 @@ attendeeRows.addEventListener('click', async event => {
   if (!window.confirm(`Delete ${person.name}'s registration? This action cannot be undone.`)) return;
   button.disabled = true;
   try {
-    const response = await fetch(`/api/attendees?id=${encodeURIComponent(person.id)}`, {method:'DELETE', headers:authHeaders()});
+    const response = await fetch(apiUrl('attendees', `?id=${encodeURIComponent(person.id)}`), {method:'DELETE', headers:authHeaders()});
     const result = await response.json();
     if (!response.ok || !result.success) throw new Error(result.error || 'Could not delete this attendee.');
     attendees = attendees.filter(item => String(item.id) !== String(person.id));
@@ -200,7 +245,7 @@ document.querySelector('#clear-list').addEventListener('click', async event => {
   const button = event.currentTarget;
   button.disabled = true;
   try {
-    const response = await fetch('/api/attendees', {method:'DELETE', headers:authHeaders()});
+    const response = await fetch(apiUrl('attendees'), {method:'DELETE', headers:authHeaders()});
     const result = await response.json();
     if (!response.ok || !result.success) throw new Error(result.error || 'Could not clear the list.');
     attendees = [];
